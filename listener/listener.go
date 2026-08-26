@@ -74,10 +74,28 @@ type Ports struct {
 }
 
 func GetTunConf() LC.Tun {
+	tunMux.Lock()
+	defer tunMux.Unlock()
+	return getTunConfLocked()
+}
+
+func getTunConfLocked() LC.Tun {
 	if tunLister == nil {
-		return LastTunConf
+		conf := LastTunConf
+		conf.Enable = false
+		return conf
 	}
 	return tunLister.Config()
+}
+
+// StopTunListener closes only the TUN data plane. It does not touch the mixed,
+// SOCKS or HTTP listeners, so route recovery cannot disrupt a system-proxy
+// fail-safe or another configured local listener.
+func StopTunListener() {
+	tunMux.Lock()
+	defer tunMux.Unlock()
+	closeTunListener()
+	LastTunConf.Enable = false
 }
 
 func GetTuicConf() LC.TuicServer {

@@ -1,6 +1,9 @@
 package listener
 
 func StopListener() {
+	// Serialize TUN teardown with ReCreateTun/GetTunConf. A connection failure
+	// can otherwise close the listener while a reload is publishing it.
+	StopTunListener()
 
 	if socksListener != nil {
 		_ = socksListener.Close()
@@ -45,11 +48,6 @@ func StopListener() {
 	if mixedUDPLister != nil {
 		_ = mixedUDPLister.Close()
 		mixedUDPLister = nil
-	}
-
-	if tunLister != nil {
-		_ = tunLister.Close()
-		tunLister = nil
 	}
 
 	if shadowSocksListener != nil {

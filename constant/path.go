@@ -123,25 +123,20 @@ func (p *path) GetPathByHash(prefix, name string) string {
 }
 
 func (p *path) MMDB() string {
-	files, err := os.ReadDir(p.homeDir)
-	if err != nil {
-		return ""
-	}
-	for _, fi := range files {
-		if fi.IsDir() {
-			// 目录则直接跳过
-			continue
-		} else {
-			if strings.EqualFold(fi.Name(), "Country.mmdb") ||
-				strings.EqualFold(fi.Name(), "geoip.db") ||
-				strings.EqualFold(fi.Name(), "geoip.metadb") ||
-				strings.EqualFold(fi.Name(), "GEOIP.metadb") {
-				GeoipName = fi.Name()
-				return P.Join(p.homeDir, fi.Name())
-			}
+	// SingLink seeds GEOIP.metadb with the application. Always prefer that
+	// canonical file over legacy MMDB names left by older installations. The
+	// previous directory iteration depended on filesystem order, which could
+	// select a stale Country.mmdb and make first subscription parsing depend on
+	// a network download.
+	for _, name := range []string{"GEOIP.metadb", "geoip.metadb", "Country.mmdb", "geoip.db"} {
+		path := P.Join(p.homeDir, name)
+		if fi, err := os.Stat(path); err == nil && !fi.IsDir() {
+			GeoipName = name
+			return path
 		}
 	}
-	return P.Join(p.homeDir, "geoip.metadb")
+
+	return P.Join(p.homeDir, "GEOIP.metadb")
 }
 
 func (p *path) ASN() string {

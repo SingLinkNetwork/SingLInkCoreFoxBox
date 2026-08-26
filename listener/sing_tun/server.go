@@ -378,6 +378,14 @@ func New(options LC.Tun, tunnel C.Tunnel, additions ...inbound.Addition) (l *Lis
 		}
 	}
 
+	// sing-tun v0.4.18's experimental Darwin recvmmsg loop can keep spinning
+	// after utun is closed because EBADF/ENOTSOCK are not classified as a
+	// closed error. Use the stable read path on macOS; keep every other platform
+	// and the user's persisted TUN configuration unchanged.
+	recvMsgX := options.RecvMsgX
+	if runtime.GOOS == "darwin" {
+		recvMsgX = false
+	}
 	tunOptions := tun.Options{
 		Name:                                  tunName,
 		MTU:                                   tunMTU,
@@ -410,7 +418,7 @@ func New(options LC.Tun, tunnel C.Tunnel, additions ...inbound.Addition) (l *Lis
 		ExcludeMACAddress:                     excludeMACAddress,
 		FileDescriptor:                        options.FileDescriptor,
 		InterfaceMonitor:                      defaultInterfaceMonitor,
-		EXP_RecvMsgX:                          options.RecvMsgX,
+		EXP_RecvMsgX:                          recvMsgX,
 		EXP_SendMsgX:                          options.SendMsgX,
 	}
 

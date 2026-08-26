@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"path/filepath"
 	"sync"
 	"time"
 
@@ -76,6 +77,14 @@ func downloadToPath(url string, path string) (err error) {
 		return
 	}
 	defer resp.Body.Close()
+
+	// O_CREATE only creates the file, never its parent. A core that never
+	// received SetHomeDir resolves into a directory that does not exist, and
+	// the download then failed with a bare ENOENT that read like a network
+	// error ("can't download MMDB: open /.config/mihomo/GEOIP.metadb").
+	if err = os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+		return err
+	}
 
 	f, err := os.OpenFile(path, os.O_CREATE|os.O_WRONLY, 0o644)
 	if err != nil {
